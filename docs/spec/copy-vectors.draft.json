@@ -1,0 +1,294 @@
+{
+  "spec": "spending-policy.md §7.4 — draft vectors, not yet run by any reference implementation (§10)",
+  "format": {
+    "copy": "a tree as in `tree`, kept by one authority that evaluates and records spends (§4.2), plus named copies held on other ledgers. Ops in order, each at time t: spend {from, payee, amount} is evaluated and recorded at the authority -> expect ok or the first failing reason code; setPolicy {by, of, policy} as in `tree`; sync {to, asOf} delivers to copy `to` the authority's state as it stood just after op number `asOf` (0-based), so a lagging or reordered delivery is a sync whose asOf is older than the latest op; check {at, from, payee, amount} is what copy `at` answers using only what it has received, evaluated at t (it records nothing) -> expect ok or the first failing reason code; spentInWindow {at, of} -> expect the §6.1 figure over the spends copy `at` has received"
+  },
+  "vectors": [
+    {
+      "id": "copy-001",
+      "kind": "copy",
+      "accounts": [
+        {
+          "name": "root",
+          "parent": null,
+          "policy": {
+            "perTxMax": "1000",
+            "perWindowMax": "1000",
+            "windowSecs": 3600,
+            "allowList": null,
+            "denyList": [],
+            "expiry": null,
+            "escalation": null
+          }
+        },
+        {
+          "name": "w1",
+          "parent": "root",
+          "policy": {
+            "perTxMax": "1000",
+            "perWindowMax": "1000",
+            "windowSecs": 3600,
+            "allowList": null,
+            "denyList": [],
+            "expiry": null,
+            "escalation": null
+          }
+        },
+        {
+          "name": "w2",
+          "parent": "root",
+          "policy": {
+            "perTxMax": "1000",
+            "perWindowMax": "1000",
+            "windowSecs": 3600,
+            "allowList": null,
+            "denyList": [],
+            "expiry": null,
+            "escalation": null
+          }
+        }
+      ],
+      "copies": [
+        "c"
+      ],
+      "ops": [
+        {
+          "t": 1000,
+          "spend": {
+            "from": "w1",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "600"
+          },
+          "expect": "ok"
+        },
+        {
+          "t": 1000,
+          "sync": {
+            "to": "c",
+            "asOf": 0
+          }
+        },
+        {
+          "t": 5000,
+          "spend": {
+            "from": "w2",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "600"
+          },
+          "expect": "ok",
+          "note": "w1's spend has aged out at the authority"
+        },
+        {
+          "t": 5000,
+          "sync": {
+            "to": "c",
+            "asOf": 2
+          },
+          "note": "this sync is about w2; nothing new about w1 arrives"
+        },
+        {
+          "t": 5000,
+          "spentInWindow": {
+            "at": "c",
+            "of": "root"
+          },
+          "expect": "600"
+        },
+        {
+          "t": 5000,
+          "spentInWindow": {
+            "at": "c",
+            "of": "w1"
+          },
+          "expect": "0"
+        },
+        {
+          "t": 5000,
+          "check": {
+            "at": "c",
+            "from": "w1",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "500"
+          },
+          "expect": "per_window_exceeded",
+          "note": "w1's own window is empty but root's is not; a copy that ages root out on w1's last sync answers ok"
+        }
+      ],
+      "note": "each level ages out on its own spend log, never on the last sync of the member that is paying (Pocket Money test_regression_householdSpendAfterMidnightReachesOtherAgentsMirror)"
+    },
+    {
+      "id": "copy-002",
+      "kind": "copy",
+      "accounts": [
+        {
+          "name": "root",
+          "parent": null,
+          "policy": {
+            "perTxMax": "1000",
+            "perWindowMax": "2000",
+            "windowSecs": 3600,
+            "allowList": null,
+            "denyList": [],
+            "expiry": null,
+            "escalation": null
+          }
+        },
+        {
+          "name": "w",
+          "parent": "root",
+          "policy": {
+            "perTxMax": "500",
+            "perWindowMax": "500",
+            "windowSecs": 3600,
+            "allowList": null,
+            "denyList": [],
+            "expiry": null,
+            "escalation": null
+          }
+        }
+      ],
+      "copies": [
+        "c"
+      ],
+      "ops": [
+        {
+          "t": 1000,
+          "setPolicy": {
+            "by": "root",
+            "of": "w",
+            "policy": {
+              "perTxMax": "800",
+              "perWindowMax": "800",
+              "windowSecs": 3600,
+              "allowList": null,
+              "denyList": [],
+              "expiry": 4600,
+              "escalation": null
+            }
+          },
+          "expect": "ok",
+          "note": "a wider policy that ends at 4600"
+        },
+        {
+          "t": 1000,
+          "sync": {
+            "to": "c",
+            "asOf": 0
+          }
+        },
+        {
+          "t": 4599,
+          "check": {
+            "at": "c",
+            "from": "w",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "700"
+          },
+          "expect": "ok"
+        },
+        {
+          "t": 4600,
+          "check": {
+            "at": "c",
+            "from": "w",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "100"
+          },
+          "expect": "expired",
+          "note": "no sync since 1000: the copy applies the end time on its own clock"
+        }
+      ],
+      "note": "state with an end time lapses at the copy without waiting for a sync. Draft 0.1's nearest construct to Pocket Money's one-day raise is a policy with an expiry; if 0.2 adds temporary raises, add a vector where the copy falls back to the base limit at the raise's end with no sync (test_regression_raiseExpiresAtMidnightInTheMirror)"
+    },
+    {
+      "id": "copy-003",
+      "kind": "copy",
+      "accounts": [
+        {
+          "name": "root",
+          "parent": null,
+          "policy": {
+            "perTxMax": "1000",
+            "perWindowMax": "2000",
+            "windowSecs": 3600,
+            "allowList": null,
+            "denyList": [],
+            "expiry": null,
+            "escalation": null
+          }
+        },
+        {
+          "name": "w",
+          "parent": "root",
+          "policy": {
+            "perTxMax": "1000",
+            "perWindowMax": "1000",
+            "windowSecs": 3600,
+            "allowList": null,
+            "denyList": [],
+            "expiry": null,
+            "escalation": null
+          }
+        }
+      ],
+      "copies": [
+        "c"
+      ],
+      "ops": [
+        {
+          "t": 1000,
+          "spend": {
+            "from": "w",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "300"
+          },
+          "expect": "ok"
+        },
+        {
+          "t": 1100,
+          "spend": {
+            "from": "w",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "300"
+          },
+          "expect": "ok"
+        },
+        {
+          "t": 1200,
+          "sync": {
+            "to": "c",
+            "asOf": 1
+          }
+        },
+        {
+          "t": 1300,
+          "sync": {
+            "to": "c",
+            "asOf": 0
+          },
+          "note": "an older state delivered late"
+        },
+        {
+          "t": 1300,
+          "spentInWindow": {
+            "at": "c",
+            "of": "w"
+          },
+          "expect": "600"
+        },
+        {
+          "t": 1300,
+          "check": {
+            "at": "c",
+            "from": "w",
+            "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "amount": "500"
+          },
+          "expect": "per_window_exceeded",
+          "note": "a copy that applies the late sync forgets the 1100 spend and answers ok"
+        }
+      ],
+      "note": "a copy never goes back to an older state (Pocket Money vaults drop a sync whose version is not newer than the last applied)"
+    }
+  ]
+}
