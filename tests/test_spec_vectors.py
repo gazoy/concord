@@ -4,9 +4,14 @@ Every vector kind is exercised: `check` and `within` directly on Policy; `window
 SpendWindow (the exact §6.1 semantics); `tree` through the Ledger and Agent, so the
 all-or-nothing walk up the tree (§4.2) and the internal-move rule (§4.3) are what is
 tested, not a re-implementation; `x402-exact` through foliant.policy_x402.
+
+The `copy` kind of docs/spec/copy-vectors.draft.json (§7.4) is run here too, when that
+file is present. It is kept out of vectors.json until §7.4 settles, so §10's conformance
+set is unchanged by it.
 """
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -157,3 +162,71 @@ def test_x402_exact(v):
     exp = v["spend"]
     assert (str(spend.amount), spend.payee, spend.asset, spend.network, spend.payer) == \
         (exp["amount"], exp["payee"], exp["asset"], exp["network"], exp["payer"])
+
+
+# --- §7.4 copies ------------------------------------------------------------
+#
+# Draft vectors, deliberately not in vectors.json: §10's conformance set stays as it is
+# until §7.4 settles. Absent file -> the test skips, so main stays green before the merge.
+
+_COPY_FILE = Path(__file__).resolve().parents[1] / "docs" / "spec" / "copy-vectors.draft.json"
+COPY_VECTORS = json.loads(_COPY_FILE.read_text())["vectors"] if _COPY_FILE.exists() else []
+
+
+class _Copies:
+    """A §7.4 (b) arrangement: one authority that evaluates and records under §4.2, and
+    named copies holding states the authority has sent them.
+
+    A copy is a snapshot of the authority taken just after an op, so a copy's evaluator is
+    the reference's own tree walk over the state that copy has received — rules 1 and 2 are
+    tested against the real §4.2/§6.1 path rather than a re-implementation of it. Rule 3 is
+    the sync mechanism's, and lives here.
+    """
+
+    def __init__(self, v: dict):
+        self.authority = _Tree(v)
+        self.snapshots: dict[int, _Tree] = {}
+        self.copies: dict[str, _Tree] = {}
+        self.applied: dict[str, int] = {name: -1 for name in v.get("copies", [])}
+
+    def snapshot(self, i: int) -> None:
+        """State just after op i, which is what `sync.asOf` names."""
+        self.snapshots[i] = copy.deepcopy(self.authority)
+
+    def _copy_of(self, name: str) -> _Tree:
+        cp = self.copies.get(name)
+        assert cp is not None, f"copy {name!r} has received no state yet"
+        return cp
+
+    def run(self, op: dict):
+        t = op["t"]
+        if "sync" in op:
+            s = op["sync"]
+            # rule 3: never apply a state older than one already applied
+            if s["asOf"] > self.applied[s["to"]]:
+                self.copies[s["to"]] = copy.deepcopy(self.snapshots[s["asOf"]])
+                self.applied[s["to"]] = s["asOf"]
+            return None
+        if "check" in op and "at" in op["check"]:
+            c = op["check"]
+            # evaluate without recording: the real path on a throwaway, then discard it
+            scratch = copy.deepcopy(self._copy_of(c["at"]))
+            scratch.L.now = t
+            return outcome(lambda: scratch.agents[c["from"]].transfer(
+                c["payee"].lower(), ASSET, int(c["amount"])))
+        if "spentInWindow" in op and "at" in op["spentInWindow"]:
+            sw = op["spentInWindow"]
+            a = self._copy_of(sw["at"]).agents[sw["of"]].account
+            return str(a.window.spent(t, a.policy.window_secs))
+        return self.authority.run(op)  # everything else happens at the authority
+
+
+@pytest.mark.skipif(not COPY_VECTORS, reason="docs/spec/copy-vectors.draft.json not present")
+@pytest.mark.parametrize("v", [pytest.param(v, id=v["id"]) for v in COPY_VECTORS if v["kind"] == "copy"])
+def test_copy(v):
+    c = _Copies(v)
+    for i, op in enumerate(v["ops"]):
+        got = c.run(op)
+        if "expect" in op:
+            assert got == op["expect"], (op, op.get("note"))
+        c.snapshot(i)
