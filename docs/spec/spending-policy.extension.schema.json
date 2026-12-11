@@ -30,6 +30,29 @@
         "version": {
           "type": "string",
           "const": "0.1"
+        },
+        "limits": {
+          "type": "object",
+          "description": "Bounds this evaluator applies to a policy (spending-policy.md \u00a72). An absent member means no bound beyond the wire form's.",
+          "additionalProperties": false,
+          "properties": {
+            "maxWindowSecs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxAmount": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            },
+            "maxListLength": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxTreeDepth": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       }
     },
