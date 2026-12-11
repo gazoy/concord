@@ -368,7 +368,7 @@ contract SpecVectorsTest is Test {
         bytes memory body = new bytes(err.length - 4);
         for (uint256 i = 0; i < body.length; i++) body[i] = err[i + 4];
         string memory reason = abi.decode(body, (string));
-        if (eq(reason, "policy expired")) return "expired";
+        if (eq(reason, "policy expired")) return "policy_expired";
         if (eq(reason, "payee is denied")) return "payee_denied";
         if (eq(reason, "payee is not on the allow list")) return "payee_not_allowed";
         if (eq(reason, "amount exceeds per_tx_max")) return "per_tx_exceeded";

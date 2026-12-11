@@ -200,7 +200,7 @@
             "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "amount": "100"
           },
-          "expect": "expired",
+          "expect": "policy_expired",
           "note": "no sync since 1000: the copy applies the end time on its own clock"
         }
       ],

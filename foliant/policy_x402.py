@@ -45,13 +45,13 @@ class Spend:
 def _uint(v, what: str) -> int:
     """Spec §7.2 amount grammar: a decimal string matching ^(0|[1-9][0-9]*)$."""
     if not isinstance(v, str) or not UINT.fullmatch(v):
-        raise PolicyViolation(f"{what} is not a canonical decimal string", "malformed_payment")
+        raise PolicyViolation(f"{what} is not a canonical decimal string", "invalid_payload")
     return int(v)
 
 
 def _addr(v, what: str) -> str:
     if not isinstance(v, str) or not v:
-        raise PolicyViolation(f"{what} is not an address string", "malformed_payment")
+        raise PolicyViolation(f"{what} is not an address string", "invalid_payload")
     return canonical_address(v)
 
 
@@ -81,28 +81,29 @@ def spend_of_exact(payment: dict, requirements: Optional[dict] = None) -> Spend:
     agree with `accepted`.
 
     Raises PolicyViolation with a §7.2 reason code, in the precedence the spec
-    lists: malformed_payment (shape), requirements_mismatch, unsupported_scheme,
-    malformed_payment (fields), spender_mismatch, asset_mismatch, payee_mismatch,
-    amount_mismatch.
+    lists: invalid_payload (shape), requirements_mismatch, unsupported_scheme,
+    invalid_payload (fields), spender_mismatch, asset_mismatch,
+    invalid_exact_evm_payload_recipient_mismatch,
+    invalid_exact_evm_payload_authorization_value_mismatch.
     """
     version = payment.get("x402Version") if isinstance(payment, dict) else None
     if version == 2:
         accepted = payment.get("accepted")
         if not isinstance(accepted, dict):
-            raise PolicyViolation("v2 payment without accepted requirements", "malformed_payment")
+            raise PolicyViolation("v2 payment without accepted requirements", "invalid_payload")
         if requirements is not None and _canon_req(requirements) != _canon_req(accepted):
             raise PolicyViolation("requirements do not match payment.accepted", "requirements_mismatch")
         req = accepted
         amount_field = "amount"
     elif version == 1:
         if requirements is None:
-            raise PolicyViolation("v1 payment needs its requirements", "malformed_payment")
+            raise PolicyViolation("v1 payment needs its requirements", "invalid_payload")
         req = requirements
         if payment.get("scheme") != req.get("scheme") or payment.get("network") != req.get("network"):
             raise PolicyViolation("scheme or network differs from requirements", "requirements_mismatch")
         amount_field = "maxAmountRequired"
     else:
-        raise PolicyViolation(f"unsupported x402Version {version!r}", "malformed_payment")
+        raise PolicyViolation(f"unsupported x402Version {version!r}", "invalid_payload")
 
     if req.get("scheme") != SCHEME:
         raise PolicyViolation(f"scheme {req.get('scheme')!r} is not exact", "unsupported_scheme")
@@ -114,11 +115,11 @@ def spend_of_exact(payment: dict, requirements: Optional[dict] = None) -> Spend:
         if not isinstance(network, str):
             raise KeyError("network")
     except KeyError as e:
-        raise PolicyViolation(f"malformed requirements: missing {e}", "malformed_payment")
+        raise PolicyViolation(f"malformed requirements: missing {e}", "invalid_payload")
 
     body = payment.get("payload")
     if not isinstance(body, dict):
-        raise PolicyViolation("payment without payload", "malformed_payment")
+        raise PolicyViolation("payment without payload", "invalid_payload")
     try:
         if "permit2Authorization" in body:
             a = body["permit2Authorization"]
@@ -137,15 +138,15 @@ def spend_of_exact(payment: dict, requirements: Optional[dict] = None) -> Spend:
             to = _addr(a["to"], "authorization.to")
             payer = _addr(a["from"], "authorization.from")
         else:
-            raise PolicyViolation("not an EVM exact payload (EIP-3009 or Permit2)", "malformed_payment")
+            raise PolicyViolation("not an EVM exact payload (EIP-3009 or Permit2)", "invalid_payload")
     except (KeyError, TypeError) as e:
-        raise PolicyViolation(f"malformed payload: {e}", "malformed_payment")
+        raise PolicyViolation(f"malformed payload: {e}", "invalid_payload")
 
     if to != pay_to:
-        raise PolicyViolation("payload recipient differs from requirements.payTo", "payee_mismatch")
+        raise PolicyViolation("payload recipient differs from requirements.payTo", "invalid_exact_evm_payload_recipient_mismatch")
     if value != required:
         # the exact scheme pays exactly the required amount; a policy never sees a smaller figure
-        raise PolicyViolation(f"payload value {value} differs from required {required}", "amount_mismatch")
+        raise PolicyViolation(f"payload value {value} differs from required {required}", "invalid_exact_evm_payload_authorization_value_mismatch")
     return Spend(amount=value, payee=pay_to, asset=asset, network=network, payer=payer)
 
 

@@ -42,7 +42,7 @@ contract AuditSpecTest is Test {
         bytes32 id = _reg(p);
         vm.warp(type(uint64).max - 1);
         vm.prank(signer);
-        acc.transfer(id, address(token), payee, 1, "", 0); // ok; Python: PolicyViolation("expired")
+        acc.transfer(id, address(token), payee, 1, "", 0); // ok; Python: PolicyViolation("policy_expired")
     }
 
     /// S-3: the contract accepts any uint32 windowSecs; the spec's claim of a 30-day bound was wrong

@@ -226,7 +226,7 @@ class Policy:
         if amount < 0:
             raise PolicyViolation("negative amount", "negative_amount")
         if self.expiry is not None and now >= self.expiry:
-            raise PolicyViolation("policy expired", "expired")
+            raise PolicyViolation("policy expired", "policy_expired")
         if payee in self.deny_list:
             raise PolicyViolation(f"payee {payee} is denied", "payee_denied")
         if self.allow_list is not None and payee not in self.allow_list:

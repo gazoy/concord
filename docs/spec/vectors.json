@@ -173,7 +173,7 @@
    "now": 1000,
    "spentInWindow": "0",
    "escalated": false,
-   "expect": "expired",
+   "expect": "policy_expired",
    "note": "expiry is inclusive"
   },
   {
@@ -194,7 +194,7 @@
    "now": 1000,
    "spentInWindow": "0",
    "escalated": false,
-   "expect": "expired",
+   "expect": "policy_expired",
    "note": "zero amount still subject to expiry"
   },
   {
@@ -351,7 +351,7 @@
    "now": 1000,
    "spentInWindow": "0",
    "escalated": false,
-   "expect": "expired",
+   "expect": "policy_expired",
    "note": "expiry checked before deny"
   },
   {
@@ -545,7 +545,7 @@
    "now": 1000,
    "spentInWindow": "0",
    "escalated": true,
-   "expect": "expired",
+   "expect": "policy_expired",
    "note": "escalation does not lift expiry"
   },
   {
@@ -2573,7 +2573,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "expired",
+   "expect": "policy_expired",
    "note": "now, not validBefore, decides expiry"
   },
   {
@@ -2626,7 +2626,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "payee_mismatch",
+   "expect": "invalid_exact_evm_payload_recipient_mismatch",
    "note": "authorization.to must equal payTo"
   },
   {
@@ -2679,7 +2679,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "amount_mismatch",
+   "expect": "invalid_exact_evm_payload_authorization_value_mismatch",
    "note": "exact means exact: a smaller authorised value is not a smaller spend"
   },
   {
@@ -2732,7 +2732,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "amount_mismatch"
+   "expect": "invalid_exact_evm_payload_authorization_value_mismatch"
   },
   {
    "id": "x402-011",
@@ -2821,7 +2821,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "malformed_payment",
+   "expect": "invalid_payload",
    "note": "no accepted"
   },
   {
@@ -2871,7 +2871,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "malformed_payment"
+   "expect": "invalid_payload"
   },
   {
    "id": "x402-014",
@@ -2915,7 +2915,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "malformed_payment",
+   "expect": "invalid_payload",
    "note": "no authorization"
   },
   {
@@ -3326,7 +3326,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "malformed_payment",
+   "expect": "invalid_payload",
    "note": "v1 needs requirements"
   },
   {
@@ -3421,7 +3421,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "amount_mismatch",
+   "expect": "invalid_exact_evm_payload_authorization_value_mismatch",
    "note": "v1: value must equal maxAmountRequired"
   },
   {
@@ -3604,7 +3604,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "payee_mismatch"
+   "expect": "invalid_exact_evm_payload_recipient_mismatch"
   },
   {
    "id": "policy-001",
@@ -3888,7 +3888,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "malformed_payment",
+   "expect": "invalid_payload",
    "note": "amount grammar: not a canonical decimal string"
   },
   {
@@ -4115,7 +4115,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "payee_mismatch",
+   "expect": "invalid_exact_evm_payload_recipient_mismatch",
    "note": "two faults: payee is checked before amount (\u00a77.2 precedence)"
   },
   {
@@ -4295,7 +4295,7 @@
    ],
    "now": 1700000000,
    "escalated": false,
-   "expect": "malformed_payment",
+   "expect": "invalid_payload",
    "note": "only EVM payload types are bound in 0.1 (\u00a77.2); an SVM payload is out of scope"
   },
   {
