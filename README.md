@@ -20,7 +20,7 @@ refuse the one commitment the budget does not allow.
 ```bash
 python3 -m venv venv && . venv/bin/activate          # Python 3.11 or newer
 pip install "foliant-protocol[chain]" httpx
-curl -fsSLO https://raw.githubusercontent.com/gazoy/concord/main/examples/try_fuji.py
+curl -fsSLO https://raw.githubusercontent.com/gazoy/foliant/main/examples/try_fuji.py
 python try_fuji.py
 ```
 

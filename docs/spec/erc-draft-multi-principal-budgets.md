@@ -274,7 +274,7 @@ No existing interface changes. A pool is a new object. Assets move under [ERC-20
 
 A Python reference and a Solidity port of the single-principal case, with a published specification and
 conformance vectors that three independent implementations are tested against, are at
-<https://github.com/gazoy/concord>. The multi-principal case specified here is not yet implemented.
+<https://github.com/gazoy/foliant>. The multi-principal case specified here is not yet implemented.
 
 ## Security Considerations
 

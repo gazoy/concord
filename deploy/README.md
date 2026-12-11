@@ -27,7 +27,7 @@ The user owns nothing but the code and the state directory, and cannot log in.
 sudo useradd --system --home /opt/foliant --shell /usr/sbin/nologin foliant
 sudo mkdir -p /opt/foliant /var/lib/foliant /etc/foliant
 sudo chown foliant:foliant /opt/foliant /var/lib/foliant
-sudo -u foliant git clone https://github.com/gazoy/concord /opt/foliant/concord
+sudo -u foliant git clone https://github.com/gazoy/foliant /opt/foliant/concord
 sudo -u foliant python3 -m venv /opt/foliant/venv
 sudo -u foliant /opt/foliant/venv/bin/pip install -q -r /opt/foliant/concord/requirements.txt
 ```

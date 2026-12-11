@@ -278,7 +278,7 @@ def main() -> int:
     print(f"\n{CALLS} paid calls cost {n} transaction{'' if n == 1 else 's'} to set up and one to settle.")
     print("A worker cannot exceed its budget, and no crew can exceed the orchestrator's, because")
     print("every payment is checked against every account above it before any value moves.")
-    print("\nHow it works: https://github.com/gazoy/concord/blob/main/docs/spec/spending-policy.md")
+    print("\nHow it works: https://github.com/gazoy/foliant/blob/main/docs/spec/spending-policy.md")
     return 0
 
 

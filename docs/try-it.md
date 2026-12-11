@@ -14,7 +14,7 @@ Python 3.11 or newer. The virtual environment is not optional on Debian and Ubun
 ```bash
 python3 -m venv venv && . venv/bin/activate
 pip install "foliant-protocol[chain]" httpx
-curl -fsSLO https://raw.githubusercontent.com/gazoy/concord/main/examples/try_fuji.py
+curl -fsSLO https://raw.githubusercontent.com/gazoy/foliant/main/examples/try_fuji.py
 python try_fuji.py
 ```
 
@@ -128,8 +128,8 @@ server does it on a timer: your calls go on chain within ten minutes of the run.
   resolution.
 - From a framework: [`langchain-foliant`](https://pypi.org/project/langchain-foliant/) is a listed
   LangChain integration; `foliant-client` and `elizaos-plugin-foliant` are on npm.
-- The [contracts](https://github.com/gazoy/concord/tree/main/contracts) and their
-  [three audits](https://github.com/gazoy/concord/tree/main/contracts/audits).
+- The [contracts](https://github.com/gazoy/foliant/tree/main/contracts) and their
+  [three audits](https://github.com/gazoy/foliant/tree/main/contracts/audits).
 
 ## Against your own server
 
@@ -140,7 +140,7 @@ server:
 FOLIANT_DEMO=http://localhost:8402 python try_fuji.py
 ```
 
-[`deploy/README.md`](https://github.com/gazoy/concord/tree/main/deploy) sets one up on a small box
+[`deploy/README.md`](https://github.com/gazoy/foliant/tree/main/deploy) sets one up on a small box
 in about fifteen minutes.
 
 ## If something goes wrong
@@ -150,7 +150,7 @@ in about fifteen minutes.
 | `error: externally-managed-environment` | `pip` on Debian or Ubuntu refusing to install system-wide. Use the virtual environment in the commands above. |
 | `this client has used its share of the tap for today` | Three addresses per visitor per day. A new key will not help; fund an address yourself at [the Core faucet](https://core.app/tools/testnet-faucet) and run again. |
 | `the tap is serving someone else` | Someone else is being funded this second. Run it again. |
-| `the tap is busy; try again in an hour` or `the tap is dry` | The demo wallet is rate-limited or needs refilling. Please [open an issue](https://github.com/gazoy/concord/issues). |
+| `the tap is busy; try again in an hour` or `the tap is dry` | The demo wallet is rate-limited or needs refilling. Please [open an issue](https://github.com/gazoy/foliant/issues). |
 | `cannot reach the chain node` | The script talks to two hosts: the demo server and an Avalanche RPC node. A proxy may allow one and not the other. |
 | `stale update` during step 6 | An earlier run left an unsettled claim. Wait for the provider's next settlement, then run again. |
 | The second run says the account is nearly empty | One tap funds one address once. Delete `~/.foliant-try.json` for a new key, or top the address up from the faucet. |
@@ -159,6 +159,6 @@ That file, `~/.foliant-try.json`, holds the throwaway private key so a second ru
 funds. It is testnet-only and worth nothing; delete it whenever you like.
 
 Anything else — including anything that worked but read badly — please
-[open an issue](https://github.com/gazoy/concord/issues). This page is meant to work first time for
+[open an issue](https://github.com/gazoy/foliant/issues). This page is meant to work first time for
 someone who has never seen the project, and reports of where it does not are the most useful thing
 you can send.
