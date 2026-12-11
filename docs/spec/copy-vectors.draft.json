@@ -18,7 +18,8 @@
             "allowList": null,
             "denyList": [],
             "expiry": null,
-            "escalation": null
+            "escalation": null,
+            "asset": null
           }
         },
         {
@@ -31,7 +32,8 @@
             "allowList": null,
             "denyList": [],
             "expiry": null,
-            "escalation": null
+            "escalation": null,
+            "asset": null
           }
         },
         {
@@ -44,7 +46,8 @@
             "allowList": null,
             "denyList": [],
             "expiry": null,
-            "escalation": null
+            "escalation": null,
+            "asset": null
           }
         }
       ],
@@ -130,7 +133,8 @@
             "allowList": null,
             "denyList": [],
             "expiry": null,
-            "escalation": null
+            "escalation": null,
+            "asset": null
           }
         },
         {
@@ -143,7 +147,8 @@
             "allowList": null,
             "denyList": [],
             "expiry": null,
-            "escalation": null
+            "escalation": null,
+            "asset": null
           }
         }
       ],
@@ -163,7 +168,8 @@
               "allowList": null,
               "denyList": [],
               "expiry": 4600,
-              "escalation": null
+              "escalation": null,
+              "asset": null
             }
           },
           "expect": "ok",
@@ -214,7 +220,8 @@
             "allowList": null,
             "denyList": [],
             "expiry": null,
-            "escalation": null
+            "escalation": null,
+            "asset": null
           }
         },
         {
@@ -227,7 +234,8 @@
             "allowList": null,
             "denyList": [],
             "expiry": null,
-            "escalation": null
+            "escalation": null,
+            "asset": null
           }
         }
       ],

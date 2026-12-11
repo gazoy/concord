@@ -26,7 +26,7 @@ from .errors import InvalidKey, PolicyViolation
 MAX_WINDOW_SECS = 30 * 86400  # this reference bounds windowSecs (spec §2); the EVM reference accepts any uint32
 UINT128_MAX = (1 << 128) - 1
 UINT64_MAX = (1 << 64) - 1
-# Spec §2/§2.2: a policy has exactly these seven fields -- the schema's `required` lists all seven
+# Spec §2/§2.2: a policy has exactly these eight fields -- the schema's `required` lists all eight
 # and `additionalProperties` is false. Both halves matter, and absence is the more dangerous one: a
 # dropped unknown field enforces less than the owner signed, while a *missing* field takes this
 # reference's default, and the defaults are the permissive readings (no expiry, no allow list). A
@@ -34,14 +34,16 @@ UINT64_MAX = (1 << 64) - 1
 # omitted field is an omission the signature covers.
 WIRE_FIELDS = frozenset({
     "perTxMax", "perWindowMax", "windowSecs", "allowList", "denyList", "expiry", "escalation",
+    "asset",
 })
 DICT_FIELDS = frozenset({
     "per_tx_max", "per_window_max", "window_secs", "allow_list", "deny_list", "expiry", "escalation",
+    "asset",
 })
 
 
 def _check_fields(d: object, allowed: frozenset[str]) -> dict:
-    """Spec §2: a policy's keys are exactly the seven, so an extra one and a missing one are both
+    """Spec §2: a policy's keys are exactly the eight, so an extra one and a missing one are both
     invalid at load rather than silently dropped or defaulted."""
     if not isinstance(d, dict):
         raise PolicyViolation(f"policy must be an object, not {type(d).__name__}", "policy_invalid")
@@ -102,6 +104,7 @@ class Policy:
     deny_list: frozenset[str] = frozenset()
     expiry: Optional[int] = None  # unix seconds; None = never
     escalation: Optional[PublicKey] = None  # co-signer that may exceed per_tx_max
+    asset: Optional[str] = None  # CAIP-19 asset id the caps are denominated in; None = nominal
 
     def __post_init__(self) -> None:
         """Reject a policy the spec calls invalid (§2) and canonicalise its lists (§2.1)."""
@@ -118,6 +121,10 @@ class Policy:
         if self.allow_list is not None:
             self.allow_list = frozenset(canonical_address(a) for a in self.allow_list)
         self.deny_list = frozenset(canonical_address(a) for a in self.deny_list)
+        # Spec §2 gives `asset` as "CAIP-19 asset id, or null" and states no grammar, so this
+        # checks the type only; a caller that needs a stricter asset id validates it upstream.
+        if self.asset is not None and (not isinstance(self.asset, str) or not self.asset):
+            raise PolicyViolation("asset must be null or a non-empty CAIP-19 string", "policy_invalid")
         if isinstance(self.escalation, str):  # address-form co-signer (spec §2): canonical, never the zero address
             self.escalation = canonical_address(self.escalation)
             if self.escalation == "0x" + "0" * 40:
@@ -141,6 +148,7 @@ class Policy:
             "denyList": sorted(self.deny_list),
             "expiry": self.expiry,
             "escalation": esc.to_dict() if isinstance(esc, PublicKey) else esc,
+            "asset": self.asset,
         }
 
     @property
@@ -151,7 +159,7 @@ class Policy:
     @classmethod
     def from_wire(cls, d: dict) -> "Policy":
         """Parse the specification's wire form. Amount strings must match the spec's uint grammar,
-        and a field outside the seven makes the policy invalid (§2, schema `additionalProperties`
+        and a field outside the eight makes the policy invalid (§2, schema `additionalProperties`
         false) rather than being dropped."""
         import re
         _check_fields(d, WIRE_FIELDS)
@@ -168,6 +176,7 @@ class Policy:
                 deny_list=_addr_list(d["denyList"], "denyList"),
                 expiry=d["expiry"],
                 escalation=esc,
+                asset=d["asset"],
             )
         except (KeyError, TypeError) as e:
             raise PolicyViolation(f"malformed policy: {e}", "policy_invalid")
@@ -184,12 +193,13 @@ class Policy:
             # an address-form co-signer (spec §2) stays a string here, as it does in `wire()`;
             # assuming a PublicKey made `id` and this method raise AttributeError on one
             "escalation": esc.to_dict() if isinstance(esc, PublicKey) else esc,
+            "asset": self.asset,
         }
 
     @classmethod
     def from_dict(cls, d: dict) -> "Policy":
         """Parse this reference's envelope encoding. Same rule as `from_wire`: a field outside the
-        seven is invalid, so a dropped field cannot make enforcement weaker than what was signed."""
+        eight is invalid, so a dropped field cannot make enforcement weaker than what was signed."""
         _check_fields(d, DICT_FIELDS)
         return cls(
             per_tx_max=d["per_tx_max"],
@@ -199,6 +209,7 @@ class Policy:
             deny_list=_addr_list(d["deny_list"], "deny_list"),
             expiry=d["expiry"],
             escalation=_escalation(d["escalation"]),
+            asset=d["asset"],
         )
 
     def check(

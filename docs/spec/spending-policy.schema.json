@@ -12,7 +12,8 @@
     "allowList",
     "denyList",
     "expiry",
-    "escalation"
+    "escalation",
+    "asset"
   ],
   "properties": {
     "perTxMax": {
@@ -72,6 +73,18 @@
           "$ref": "#/$defs/keyRef"
         }
       ]
+    },
+    "asset": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "CAIP-19 asset id the caps are denominated in. null = nominal (spec \u00a72, \u00a78.1)."
     }
   },
   "$defs": {
