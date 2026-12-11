@@ -21,12 +21,14 @@ SCHEMA = json.loads((DOCS / "spending-policy.schema.json").read_text(encoding="u
 # Codes §7.4 and the asset binding specify but the Python reference does not yet raise.
 # Each entry is a gap to close, not a code to delete; remove it here once implemented.
 NOT_YET_IMPLEMENTED = {
-    "unsupported_asset_transfer_method",  # 7.2, the erc7710 exclusion
-    "asset_not_covered",                  # 2 and 7.2, a spend in an asset the policy does not cover
-    "payee_in_tree",                      # 4.3, an in-tree payee not treated as an internal move
-    "escalation_invalid",                 # 5, an absent, unbound, expired or replayed co-signature
-    "authority_unreachable",              # 7.4 (c), draft; no conformance vectors
-    "copy_stale",                         # 7.4, enforced by the copy-vector runner, not by the library
+    # 4.3 offers two ways to handle an in-tree payee: prevent the spend, or treat it as an
+    # internal move. This reference takes the second (Ledger._authorise returns early), so
+    # it never raises this code. It belongs to an implementation that takes the first.
+    "payee_in_tree",
+    # 7.4 is draft and carries no conformance vectors.
+    "authority_unreachable",
+    # Enforced by the copy-vector runner rather than by the library.
+    "copy_stale",
 }
 
 
@@ -94,5 +96,5 @@ def test_every_documented_code_is_implemented_or_declared_a_gap():
 
 @pytest.mark.parametrize("code", sorted(NOT_YET_IMPLEMENTED))
 def test_known_gaps_are_still_gaps(code):
-    """If a gap has been closed, remove it from NOT_YET_IMPLEMENTED so the list stays honest."""
+    """A listed code must still be unraised; close a gap and this says to update the list."""
     assert code not in _implemented_codes(), f"{code} is implemented now; drop it from NOT_YET_IMPLEMENTED"

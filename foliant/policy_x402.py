@@ -23,6 +23,10 @@ from .accounts import Policy, canonical_address
 from .errors import PolicyViolation
 
 SCHEME = "exact"
+# The exact scheme's EVM asset transfer methods this binding covers (spec §7.2). `erc7710`
+# is excluded deliberately: a delegation under it may be multi-use, so one authorisation
+# can yield spends an evaluator never sees.
+BOUND_TRANSFER_METHODS = frozenset({"eip3009", "permit2"})
 UINT = re.compile(r"0|[1-9][0-9]*")
 
 # The x402 Permit2 proxy that honours `witness.to`. A Permit2 payment naming any other
@@ -107,6 +111,14 @@ def spend_of_exact(payment: dict, requirements: Optional[dict] = None) -> Spend:
 
     if req.get("scheme") != SCHEME:
         raise PolicyViolation(f"scheme {req.get('scheme')!r} is not exact", "unsupported_scheme")
+    # Spec §7.2: this binding covers two of the exact scheme's EVM asset transfer methods.
+    # The method is declared in extra.assetTransferMethod and defaults to eip3009 (x402 core).
+    extra = req.get("extra")
+    method = (extra or {}).get("assetTransferMethod", "eip3009") if isinstance(extra, dict) else "eip3009"
+    if method not in BOUND_TRANSFER_METHODS:
+        raise PolicyViolation(
+            f"asset transfer method {method!r} is not bound by draft 0.1",
+            "unsupported_asset_transfer_method")
     try:
         required = _uint(req[amount_field], amount_field)
         pay_to = _addr(req["payTo"], "payTo")
@@ -150,6 +162,17 @@ def spend_of_exact(payment: dict, requirements: Optional[dict] = None) -> Spend:
     return Spend(amount=value, payee=pay_to, asset=asset, network=network, payer=payer)
 
 
+def _covers(policy_asset: str, spend: "Spend") -> bool:
+    """Whether a policy's CAIP-19 `asset` (spec §2) covers this spend.
+
+    An EVM ERC-20 asset is `<caip2>/erc20:<address>`; the comparison is case-insensitive
+    because CAIP-19 references carry the address as written, while a spend's asset is
+    already canonical. A policy asset in any other form must match exactly.
+    """
+    expected = f"{spend.network}/erc20:{spend.asset}"
+    return policy_asset.lower() == expected.lower()
+
+
 def check_exact(
     payment: dict,
     requirements: Optional[dict],
@@ -176,6 +199,11 @@ def check_exact(
     spend = spend_of_exact(payment, requirements)
     if expected_payer is not None and spend.payer != canonical_address(expected_payer):
         raise PolicyViolation("payload payer is not the account being evaluated", "payer_mismatch")
+    for policy in chain:
+        if policy.asset is not None and not _covers(policy.asset, spend):
+            raise PolicyViolation(
+                f"policy binds {policy.asset} but the spend is in {spend.asset} on {spend.network}",
+                "asset_not_covered")
     for i, (policy, spent) in enumerate(zip(chain, spent_in_window)):
         policy.check(amount=spend.amount, payee=spend.payee, now=now, spent_in_window=spent,
                      escalated=escalated and i == 0)

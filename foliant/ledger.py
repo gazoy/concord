@@ -22,6 +22,7 @@ from .errors import (
     InvalidSignatureError,
     InvalidUpdate,
     NotFound,
+    PolicyViolation,
     Unauthorized,
 )
 from .market import Contribution, ServiceOffer
@@ -163,14 +164,14 @@ class Ledger:
         escalated = False
         if escalation is not None:
             if acct.policy.escalation is None or escalation.signer != acct.policy.escalation:
-                raise Unauthorized("escalation signature not from the policy's escalation key")
+                raise PolicyViolation("escalation signature not from the policy's escalation key", "escalation_invalid")
             if not escalation.valid() or escalation.body != b:
-                raise InvalidSignatureError("escalation must sign the same body")
+                raise PolicyViolation("escalation must sign the same body", "escalation_invalid")
             # spec §5: the co-signature binds the exact spend (the body), a replay guard (the
             # account nonce, checked above and advanced below) and a deadline
             dl = b.get("escalation_deadline")
             if not isinstance(dl, int) or isinstance(dl, bool) or self.now > dl:
-                raise Unauthorized("escalation needs an unexpired escalation_deadline in the body")
+                raise PolicyViolation("escalation needs an unexpired escalation_deadline in the body", "escalation_invalid")
             escalated = True
         handler = getattr(self, f"_op_{op}", None)
         if handler is None:
