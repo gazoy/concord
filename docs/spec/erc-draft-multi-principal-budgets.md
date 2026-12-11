@@ -240,9 +240,17 @@ a partition, and is deliberately out of scope here.
 ERC-8427's grant is a relation between one principal and one named delegate. Its registry records
 remaining against that pair, and its `consume` rejects a redemption by a sub-delegate. A pool is a
 different object: its identity is the spender, and its capacity has several owners. Bolting several
-grants onto one delegate would reproduce the capacity but not C2, C4 or C5, because no participant
-could say which grant paid for a given spend, and a revocation would race against spends it has no
-relationship to.
+grants onto one delegate would reproduce the capacity but not C2, C4 or C5, and the reason is
+sharper than an absence of records. ERC-8427 states that "grants never supersede one another: every
+unrevoked grant stays spendable within its own caps, so a second grant to the same delegate, even for
+the same asset, adds its cap", and its `consume(grantId, ...)` is called with the grant the delegate's
+own transaction names. Each debit is recorded against that id and `GrantConsumed` emits it, so a
+reader can always say which grant paid. What no funder can do is decide it. The spender chooses which
+capacity to draw, so a funder cannot bind its contribution to the spends it meant to fund (C2), an
+exhausted grant redirects the delegate to another rather than constraining it (C4), and a revocation
+moves the next spend to a sibling grant rather than stopping it (C5). The disjoint-allow-list case is
+inverted in practice: instead of a pool that can buy nothing, a spender picks whichever contributor's
+rules are loosest. Attribution has to be a property of the pool, not a parameter of the spend.
 
 The two compose. A contribution MAY be funded by redeeming an ERC-8427 grant, and a deployment that
 wants per-call and trailing-window caps over a contribution SHOULD express them in the policy that
